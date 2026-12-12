@@ -89,7 +89,9 @@ jobs:
           Remove-Item $log -ErrorAction SilentlyContinue
       - name: הוראות בתוך התיקייה
         shell: pwsh
-        run: Copy-Item ${{ env.ROOT }}/engine/README-engine.txt dist/chaim-engine/
+        run: |
+          Copy-Item ${{ env.ROOT }}/engine/README-engine.txt dist/chaim-engine/
+          Copy-Item ${{ env.ROOT }}/THIRD-PARTY-LICENSES.txt dist/chaim-engine/
       - name: אריזה
         shell: pwsh
         run: Compress-Archive -Path dist\chaim-engine -DestinationPath chaim-engine-windows.zip

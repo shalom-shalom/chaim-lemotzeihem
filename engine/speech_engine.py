@@ -45,17 +45,15 @@ NIKUD = re.compile('[֑-ׇ]')
 RUN_KEY = r'Software\Microsoft\Windows\CurrentVersion\Run'
 RUN_NAME = 'ChaimLemotzeihemEngine'
 
-# GigaAM-He (MIT), כפי שפרויקט otzaria-voice כוונן אותו גם לקריאת גמרא והמיר ל-ONNX int8 (חבילת הקול 4).
+# מודל זיהוי דיבור עברי (GigaAM-He, רישיון MIT). ראו THIRD-PARTY-LICENSES.txt.
 MODEL_DIR = 'gigaam-he-v4'
 MODEL_URLS = [
     'https://github.com/shalom-shalom/chaim-lemotzeihem/releases/download/model-gigaam-he-v4/',
 ]
-PACK_URL = 'https://github.com/yakov100/otzaria-voice/releases/download/voice-pack-v4/otzaria-voice-he-v4.zip'
-PACK_HEAD = ('pack-v4-head.bin', 287680874, '365b19a45f3b9b2b166d5effeee979f6eabffe6743153f21ebe9d92f4746d263')
-MODEL_FILES = [  # (file, offset in the pack zip, compressed size, size, sha256)
-    ('model.int8.onnx', 49, 287680377, 320385343, '4daa59e58c8a13fc6373ef2264c650d6aef246862a9eb4fd0c137ed7c1b14dba'),
-    ('vocab.json', 287680470, 137, 362, '07acb4a43069bcaba4b49b317ccbbc9020d364401b6ff5021c78411dce15a380'),
-    ('preprocessor.json', 287680658, 216, 381, 'd4071030565d7fa1507be011c0bbdc5ab51354cac78166480c78d63d7d53e7cd'),
+MODEL_FILES = [  # (file, size, sha256)
+    ('model.int8.onnx', 320385343, '4daa59e58c8a13fc6373ef2264c650d6aef246862a9eb4fd0c137ed7c1b14dba'),
+    ('vocab.json', 362, '07acb4a43069bcaba4b49b317ccbbc9020d364401b6ff5021c78411dce15a380'),
+    ('preprocessor.json', 381, 'd4071030565d7fa1507be011c0bbdc5ab51354cac78166480c78d63d7d53e7cd'),
 ]
 
 
@@ -193,22 +191,21 @@ def download(url, path, size, digest, report, chunk_mb=16, parallel=8):
     os.remove(state_path)
 
 
-def installed_pack(dest, report):
-    """המודל של התוסף "חיפוש בדיבור", אם חבילת הקול 4 שלו מותקנת: אותם קבצים בדיוק (נבדק ב-SHA-256),
-    בלי הורדה. בחבילות 5 ו-6 הרישיון מוגבל, ובהן לא משתמשים."""
+def installed_model(dest, report):
+    """אם מודל זהה בדיוק כבר נמצא במחשב (אותם קבצים, נבדק בגודל וב-SHA-256), משתמשים בו בלי הורדה."""
     folder = os.path.join(os.environ.get('APPDATA', ''), 'otzaria', 'stt', 'pack', 'ctc')
     files = [os.path.join(folder, f[0]) for f in MODEL_FILES]
-    if not all(os.path.isfile(p) and os.path.getsize(p) == f[3] for p, f in zip(files, MODEL_FILES)):
+    if not all(os.path.isfile(p) and os.path.getsize(p) == f[1] for p, f in zip(files, MODEL_FILES)):
         return None
-    marker = os.path.join(dest, 'installed-pack.json')
+    marker = os.path.join(dest, 'reuse.json')
     stamp = [folder] + [os.path.getmtime(p) for p in files]
     try:
         if json.load(open(marker, encoding='utf-8')) == stamp:
             return folder
     except (OSError, ValueError):
         pass
-    report('בודק את המודל שכבר מותקן במחשב...')
-    if any(sha256(p) != f[4] for p, f in zip(files, MODEL_FILES)):
+    report('בודק מודל שכבר נמצא במחשב...')
+    if any(sha256(p) != f[2] for p, f in zip(files, MODEL_FILES)):
         return None
     os.makedirs(dest, exist_ok=True)
     with open(marker, 'w', encoding='utf-8') as f:
@@ -217,13 +214,12 @@ def installed_pack(dest, report):
 
 
 def prepare_model(report):
-    """מחזיר תיקייה עם שלושת קבצי המודל: מותקנת, שהורדה בעבר, או מורידים עכשיו."""
-    import zlib
+    """מחזיר תיקייה עם שלושת קבצי המודל: שהורדה בעבר, מודל זהה שכבר במחשב, או מורידים עכשיו."""
     dest = os.path.join(app_dir(), 'models', MODEL_DIR)
-    if all(os.path.isfile(os.path.join(dest, f[0])) and os.path.getsize(os.path.join(dest, f[0])) == f[3]
+    if all(os.path.isfile(os.path.join(dest, f[0])) and os.path.getsize(os.path.join(dest, f[0])) == f[1]
            for f in MODEL_FILES):
         return dest
-    found = installed_pack(dest, report)
+    found = installed_model(dest, report)
     if found:
         return found
     os.makedirs(dest, exist_ok=True)
@@ -233,37 +229,15 @@ def prepare_model(report):
                 pass
         except Exception:
             continue
-        for name, _, _, size, digest in MODEL_FILES:
+        for name, size, digest in MODEL_FILES:
             download(base + name, os.path.join(dest, name), size, digest, report)
         return dest
-    # גיבוי: תחילת חבילת הקול של otzaria-voice, שבה שלושת הקבצים (בלי מודל השפה שאחריהם)
-    name, size, digest = PACK_HEAD
-    head = os.path.join(dest, name)
-    download(PACK_URL, head, size, digest, report)
-    report('פותח את קבצי המודל...')
-    with open(head, 'rb') as src:
-        for n, offset, csize, _, digest in MODEL_FILES:
-            src.seek(offset)
-            z, h, left = zlib.decompressobj(-15), hashlib.sha256(), csize
-            with open(os.path.join(dest, n) + '.tmp', 'wb') as out:
-                while left:
-                    data = z.decompress(src.read(min(left, 8 * 1048576)))
-                    left = max(0, left - 8 * 1048576)
-                    h.update(data)
-                    out.write(data)
-                data = z.flush()
-                h.update(data)
-                out.write(data)
-            if h.hexdigest() != digest:
-                raise RuntimeError('קובץ המודל לא נפתח כראוי. פתחו את המנוע שוב.')
-            os.replace(os.path.join(dest, n) + '.tmp', os.path.join(dest, n))
-    os.remove(head)
-    return dest
+    raise RuntimeError('לא הצלחתי להוריד את מודל הזיהוי. בדקו את חיבור האינטרנט ופתחו את המנוע שוב.')
 
 
 # ------------------------------------------------------------------ recognition
 class Model:
-    """GigaAM-He (CTC) ב-ONNX Runtime, עם מאפייני mel כמו בשירות otzaria-voice."""
+    """זיהוי דיבור GigaAM-He (CTC) ב-ONNX Runtime, עם מאפייני mel סטנדרטיים."""
 
     def __init__(self, folder, threads):
         import numpy as np
