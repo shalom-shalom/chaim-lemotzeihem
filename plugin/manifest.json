@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.shalom-shalom.chaim-lemotzeihem",
   "name": "חיים למוציאיהם",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "לימוד ממוקד: הדף כמו בעיון, הכל מטושטש חוץ מהשורה, והבאה נפתחת כשמקריאים, מקלידים או כותבים הערה. מפרשים בצד, ייצוא ל-Word ול-PDF.",
   "author": "שלום",
   "homepage": "https://github.com/shalom-shalom/chaim-lemotzeihem",

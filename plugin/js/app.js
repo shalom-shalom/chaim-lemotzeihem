@@ -24,7 +24,7 @@
     settingsVersion: 2,
   };
   const MODE_NAMES = { speak: 'הקראה', type: 'כתיבה', notes: 'הערות' };
-  const VERSION = '1.0.1';
+  const VERSION = '1.0.2';
 
   let settings = { ...DEFAULTS };
   let exportOpts = { ...window.FocusDocx.DEFAULT_OPTIONS };
