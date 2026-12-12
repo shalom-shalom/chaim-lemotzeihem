@@ -50,7 +50,7 @@ jobs:
             **חיים למוציאיהם** - תוסף לאוצריא ללימוד ממוקד: הדף מטושטש חוץ מהשורה, והבאה נפתחת כשמקריאים, מקלידים או כותבים הערה.
 
             1. מורידים את קובץ ה-`.otzplugin` ופותחים אותו (לחיצה כפולה) - אוצריא מתקינה את התוסף.
-            2. למצב הקראה: מורידים את `chaim-engine-windows.zip`, פותחים אותו לתיקייה קבועה ומפעילים את `chaim-engine.exe`. מאז הוא עולה לבד עם המחשב.
+            2. למצב הקראה: מורידים את `chaim-engine-setup.exe` ומפעילים אותו. הוא מתקין את מנוע הדיבור, מפעיל אותו, ומאז הוא עולה לבד עם המחשב. (גרסה בלי התקנה: `chaim-engine-windows.zip`.)
 
   engine-windows:
     needs: plugin
@@ -93,8 +93,27 @@ jobs:
       - name: אריזה
         shell: pwsh
         run: Compress-Archive -Path dist\chaim-engine -DestinationPath chaim-engine-windows.zip
+      - name: מתקין (קובץ אחד, בלי חילוץ)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DMyVersion=${{ needs.plugin.outputs.version }}" "${{ env.ROOT }}\engine\installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw 'installer build failed' }
+      - name: בדיקת התקנה שקטה
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          Start-Process -FilePath dist\chaim-engine-setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          $exe = Join-Path $env:LOCALAPPDATA 'ChaimLemotzeihem\engine\chaim-engine.exe'
+          if (-not (Test-Path $exe)) { throw 'engine was not installed' }
+          $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name ChaimLemotzeihemEngine
+          Write-Output $run.ChaimLemotzeihemEngine
+          if ($run.ChaimLemotzeihemEngine -notmatch '--background') { throw 'autostart was not registered' }
       - name: פרסום המנוע
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG_PREFIX }}${{ needs.plugin.outputs.version }}
-          files: chaim-engine-windows.zip
+          files: |
+            dist/chaim-engine-setup.exe
+            chaim-engine-windows.zip

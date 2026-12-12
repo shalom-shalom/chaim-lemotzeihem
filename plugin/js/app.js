@@ -24,7 +24,7 @@
     settingsVersion: 2,
   };
   const MODE_NAMES = { speak: 'הקראה', type: 'כתיבה', notes: 'הערות' };
-  const VERSION = '1.0.0';
+  const VERSION = '1.0.1';
 
   let settings = { ...DEFAULTS };
   let exportOpts = { ...window.FocusDocx.DEFAULT_OPTIONS };
@@ -1031,7 +1031,7 @@
 
   // ---------------------------------------------------------------- חלוניות והגדרות
   // ---------------------------------------------------------------- אודות, הורדות ופנייה
-  const DOWNLOAD_URL = 'https://github.com/shalom-shalom/chaim-lemotzeihem/releases/latest/download/chaim-engine-windows.zip';
+  const DOWNLOAD_URL = 'https://github.com/shalom-shalom/chaim-lemotzeihem/releases/latest/download/chaim-engine-setup.exe';
   const DEV_MAIL = ['cDM0NDkx', 'QGdtYWlsLmNvbQ=='];   // כתובת הפנייה לא מוצגת למשתמשים
   const FB_TYPES = { idea: 'בקשת תוספת', change: 'בקשת שינוי', bug: 'דיווח תקלה' };
   let fbType = 'idea';

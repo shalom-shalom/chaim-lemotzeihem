@@ -172,7 +172,7 @@ def main():
             shot('1b-about')
             check('developer name shown, mail hidden', 'שלום' in pg.inner_text('#about-panel') and '@' not in pg.inner_text('#about-panel'))
             pg.click('#about-download'); pg.wait_for_timeout(200)
-            check('download opens engine zip', (pg.evaluate('() => window.__opened_url') or '').endswith('chaim-engine-windows.zip'))
+            check('download opens engine installer', (pg.evaluate('() => window.__opened_url') or '').endswith('chaim-engine-setup.exe'))
             pg.click('#fb-type button[data-val=bug]')
             pg.fill('#fb-text', 'המנוע לא מתחבר אחרי הפעלה מחדש'); pg.fill('#fb-contact', '050-0000000')
             pg.click('#fb-send'); pg.wait_for_timeout(300)
