@@ -1,6 +1,6 @@
 """
 בדיקת מסך התוסף בדפדפן, עם אוצריא מדומה ומנוע הדיבור (מדומה או אמיתי).
-    python3 otzaria-focus/tests/ui_test.py [--theme light-default] [--real-wav f.wav --model ...]
+    python3 tests/ui_test.py [--theme light-default] [--real-wav f.wav]
 בודק: שלושת מצבי הלימוד, מפרשים, ייצוא Word ו-PDF, חלוניות, חלון צר, ערכות נושא.
 """
 import argparse

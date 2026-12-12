@@ -1,4 +1,4 @@
-// בדיקות להשוואת דיבור לשורה ולייצוא Word. הרצה: node otzaria-focus/tests/match.test.js
+// בדיקות להשוואת דיבור לשורה ולייצוא Word. הרצה: node tests/match.test.js
 const assert = require('assert');
 const M = require('../plugin/js/match.js');
 const D = require('../plugin/js/docx.js');
