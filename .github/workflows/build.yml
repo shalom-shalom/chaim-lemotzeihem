@@ -1,0 +1,100 @@
+# בונה את "חיים למוציאיהם": התוסף לאוצריא (.otzplugin) ומנוע הדיבור לווינדוס (chaim-engine.exe),
+# ומפרסם את שניהם בעמוד ההורדות (Releases), ישירות מכל שלב (בלי ארטיפקטים).
+name: chaim-lemotzeihem
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md', '.github/workflows/model-mirror.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  ROOT: .
+  TAG_PREFIX: v
+
+jobs:
+  plugin:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: בדיקות ההשוואה, הלמידה והייצוא
+        run: node ${{ env.ROOT }}/tests/match.test.js
+      - name: הוולידטור הרשמי של אוצריא
+        uses: Otzaria/otzaria-plugin-validator@v1
+        with:
+          path: ${{ env.ROOT }}/plugin
+          fail-on-warnings: 'true'
+      - id: v
+        name: גרסה
+        run: echo "version=$(node -p "require('./${{ env.ROOT }}/plugin/manifest.json').version")" >> "$GITHUB_OUTPUT"
+      - name: אריזת התוסף
+        run: |
+          cd ${{ env.ROOT }}/plugin
+          zip -r -X "$GITHUB_WORKSPACE/chaim-lemotzeihem-${{ steps.v.outputs.version }}.otzplugin" . -x '.*'
+      - name: פרסום התוסף
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG_PREFIX }}${{ steps.v.outputs.version }}
+          name: חיים למוציאיהם ${{ steps.v.outputs.version }}
+          make_latest: 'true'
+          files: '*.otzplugin'
+          body: |
+            **חיים למוציאיהם** - תוסף לאוצריא ללימוד ממוקד: הדף מטושטש חוץ מהשורה, והבאה נפתחת כשמקריאים, מקלידים או כותבים הערה.
+
+            1. מורידים את קובץ ה-`.otzplugin` ופותחים אותו (לחיצה כפולה) - אוצריא מתקינה את התוסף.
+            2. למצב הקראה: מורידים את `chaim-engine-windows.zip`, פותחים אותו לתיקייה קבועה ומפעילים את `chaim-engine.exe`. מאז הוא עולה לבד עם המחשב.
+
+  engine-windows:
+    needs: plugin
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: התקנה
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r ${{ env.ROOT }}/engine/requirements.txt pyinstaller pyinstaller-hooks-contrib
+      - name: בנייה
+        run: >
+          pyinstaller --noconfirm --onedir --windowed --name chaim-engine
+          --collect-all _sounddevice_data --collect-submodules numpy
+          ${{ env.ROOT }}/engine/speech_engine.py
+      - name: בדיקה שהתוכנה הארוזה נטענת ועונה
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $exe = 'dist\chaim-engine\chaim-engine.exe'
+          $log = 'dist\chaim-engine\chaim-engine.log'
+          $p = Start-Process -FilePath $exe -ArgumentList '--selftest' -PassThru
+          if (-not $p.WaitForExit(120000)) { Stop-Process -Id $p.Id -Force; Get-Content $log -ErrorAction SilentlyContinue; throw 'selftest hung' }
+          Get-Content $log
+          if ($p.ExitCode -ne 0) { throw "selftest failed: $($p.ExitCode)" }
+          $e = Start-Process -FilePath $exe -ArgumentList '--console','--fake' -PassThru
+          Start-Sleep -Seconds 8
+          $r = Invoke-WebRequest -UseBasicParsing -Uri http://127.0.0.1:36917/status
+          Write-Output $r.Content
+          Stop-Process -Id $e.Id -Force
+          if ($r.Content -notmatch '"ready"') { throw 'engine did not start' }
+          Remove-Item $log -ErrorAction SilentlyContinue
+      - name: הוראות בתוך התיקייה
+        shell: pwsh
+        run: Copy-Item ${{ env.ROOT }}/engine/README-engine.txt dist/chaim-engine/
+      - name: אריזה
+        shell: pwsh
+        run: Compress-Archive -Path dist\chaim-engine -DestinationPath chaim-engine-windows.zip
+      - name: פרסום המנוע
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG_PREFIX }}${{ needs.plugin.outputs.version }}
+          files: chaim-engine-windows.zip

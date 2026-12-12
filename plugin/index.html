@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>חיים למוציאיהם</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M17 14H7"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/></symbol>
+    <symbol id="i-comments" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5zM8 9h8M8 12h5"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5"/></symbol>
+    <symbol id="i-skip" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.3-4.3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M16 5L7 12l9 7V5z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M20 4L3 11l7 2 2 7 8-16zM10 13l4-4"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6V3zM14 3v4h4M9 12h6M9 16h6"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-titles">
+        <h1>חיים למוציאיהם</h1>
+        <span class="subtitle" id="subtitle">לימוד ממוקד, שורה אחרי שורה</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="topbar-chip" id="btn-engine" title="מנוע הדיבור">
+          <span class="dot" id="engine-dot"></span><span id="engine-label">מנוע הדיבור</span>
+        </button>
+        <button class="topbar-btn" id="btn-export" title="ייצוא" aria-label="ייצוא" hidden><svg class="icon"><use href="#i-export"/></svg><span class="topbar-btn-label">ייצוא</span></button>
+        <button class="topbar-btn" id="btn-settings" title="הגדרות" aria-label="הגדרות"><svg class="icon"><use href="#i-gear"/></svg></button>
+        <button class="topbar-btn" id="btn-about" title="אודות, הורדות ופנייה" aria-label="אודות, הורדות ופנייה"><svg class="icon"><use href="#i-info"/></svg></button>
+        <button class="topbar-btn" id="btn-stop" title="סיום הלימוד" aria-label="סיום הלימוד" hidden><svg class="icon"><use href="#i-stop"/></svg><span class="topbar-btn-label">סיום</span></button>
+      </div>
+    </header>
+
+    <main class="app-content">
+      <div class="page">
+
+        <!-- מסך פתיחה -->
+        <section id="view-start" class="stack">
+          <article class="card card-accent" id="resume-card" hidden>
+            <div class="card-head">
+              <div>
+                <div class="eyebrow">להמשיך מאיפה שעצרת</div>
+                <h2 class="card-title" id="resume-title"></h2>
+                <p class="card-meta" id="resume-text"></p>
+              </div>
+            </div>
+            <div class="row">
+              <button class="btn btn-primary" id="resume"><svg class="icon"><use href="#i-play"/></svg>המשך לימוד</button>
+              <button class="btn" id="resume-export"><svg class="icon"><use href="#i-export"/></svg>ייצוא</button>
+              <button class="btn btn-ghost" id="resume-clear">התחלה חדשה</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2 class="card-title">איך לומדים היום?</h2>
+            <p class="card-meta">רק השורה שלומדים גלויה. בוחרים מה פותח את השורה הבאה:</p>
+            <div class="modes" id="mode-cards" role="radiogroup" aria-label="אופן הלימוד">
+              <button class="mode" data-mode="speak" role="radio">
+                <svg class="icon icon-lg"><use href="#i-mic"/></svg>
+                <span class="mode-title">הקראה</span>
+                <span class="mode-text">קוראים את השורה בקול, והיא נפתחת כשסיימתם</span>
+              </button>
+              <button class="mode" data-mode="type" role="radio">
+                <svg class="icon icon-lg"><use href="#i-keyboard"/></svg>
+                <span class="mode-title">כתיבה</span>
+                <span class="mode-text">מקלידים את השורה. עובד גם בלי מנוע דיבור</span>
+              </button>
+              <button class="mode" data-mode="notes" role="radio">
+                <svg class="icon icon-lg"><use href="#i-note"/></svg>
+                <span class="mode-title">הערות</span>
+                <span class="mode-text">כותבים הערה על כל שורה, בלי להקריא ובלי להעתיק</span>
+              </button>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2 class="card-title">מאיפה מתחילים?</h2>
+            <button class="btn btn-primary btn-block" id="start-current"><svg class="icon"><use href="#i-book"/></svg>מהמקום שפתוח עכשיו בספר</button>
+            <div class="divider"><span>או מחפשים מקור או ספר</span></div>
+            <label class="search">
+              <svg class="icon"><use href="#i-search"/></svg>
+              <input type="search" class="search-input" id="book-q" placeholder="למשל: ברכות דף ב, רמב&quot;ם הלכות שבת פרק ג, משנה ברורה סימן א" autocomplete="off" aria-label="חיפוש מקור או ספר">
+            </label>
+            <ul class="list" id="book-results"></ul>
+            <div id="toc-wrap" hidden>
+              <div class="section-row">
+                <h3 class="section-title" id="toc-title"></h3>
+                <button class="btn btn-ghost btn-sm" id="toc-back">חזרה לחיפוש</button>
+              </div>
+              <ul class="list toc" id="toc-list"></ul>
+            </div>
+          </article>
+
+          <article class="card" id="engine-card">
+            <div class="card-head">
+              <h2 class="card-title">מנוע הדיבור</h2>
+              <span class="chip" id="engine-chip"></span>
+            </div>
+            <p id="engine-text" class="card-meta">בודק חיבור…</p>
+            <div id="engine-help" hidden>
+              <p class="card-meta">זיהוי הדיבור רץ בתוכנה קטנה שבמחשב, בלי אינטרנט. אוצריא לא מאפשרת לתוספים להשתמש במיקרופון ישירות, ולכן המנוע שומע ומעביר לכאן את המילים. במצבי כתיבה והערות אין בו צורך.</p>
+              <ol class="steps">
+                <li>מורידים את המנוע (כפתור למטה), פותחים את הקובץ ומפעילים את <bdi>chaim-engine.exe</bdi>.</li>
+                <li>בפעם הראשונה הוא מכין את מודל הזיהוי העברי (כ-290MB, או משתמש במודל של "חיפוש בדיבור" אם הוא מותקן).</li>
+                <li>מאז הוא עולה לבד עם הפעלת המחשב, ברקע, ומתחבר כשנכנסים לתוסף.</li>
+              </ol>
+              <div class="row">
+                <button class="btn btn-primary" id="engine-download"><svg class="icon"><use href="#i-export"/></svg>הורדת המנוע</button>
+                <button class="btn" id="engine-retry"><svg class="icon"><use href="#i-redo"/></svg>בדיקה חוזרת</button>
+              </div>
+            </div>
+          </article>
+        </section>
+
+      </div>
+
+      <!-- מסך הלימוד: הדף כמו בעיון, הכל מטושטש חוץ מהשורה, והמפרשים בצד -->
+      <section id="view-read" class="study-view" hidden>
+        <div class="read-head">
+          <div class="read-ref">
+            <span class="ref" id="ref"></span>
+            <span class="card-meta" id="counter"></span>
+          </div>
+          <div class="read-stats" id="stats"></div>
+          <div class="read-tools">
+            <button class="btn btn-sm" id="btn-comments" aria-expanded="false"><svg class="icon"><use href="#i-comments"/></svg><span id="comments-label">מפרשים</span></button>
+            <button class="btn btn-sm btn-ghost" id="open-book" title="פתיחת המקום באוצריא"><svg class="icon"><use href="#i-book"/></svg>בספר</button>
+          </div>
+        </div>
+
+        <div class="study" id="study">
+          <div class="page-scroll" id="page-scroll">
+            <div class="page-inner" id="page-inner">
+              <div class="page-text" id="page-text"></div>
+
+              <article class="float-card" id="line-card" role="group" aria-label="השורה הנוכחית">
+                <span class="float-arrow" id="float-arrow" aria-hidden="true"></span>
+                <div class="bar" aria-hidden="true"><div class="bar-fill" id="bar"></div></div>
+                <div class="status-row">
+                  <p class="hint" id="hint" role="status"></p>
+                  <p class="heard" id="heard"></p>
+                </div>
+                <div class="field" id="type-wrap" hidden>
+                  <textarea class="input type-input" id="typed" rows="2" placeholder="מקלידים את השורה. אין צורך בניקוד או בפיסוק." spellcheck="false" aria-label="הקלדת השורה"></textarea>
+                </div>
+                <div class="field" id="note-wrap">
+                  <textarea class="input note-input" id="note" rows="2" placeholder="הערה על השורה…" aria-label="הערה על השורה"></textarea>
+                  <span class="field-help" id="note-help"></span>
+                </div>
+                <div class="float-actions">
+                  <button class="btn btn-primary btn-sm" id="next" disabled><svg class="icon"><use href="#i-check"/></svg>המשך</button>
+                  <button class="btn btn-ghost btn-sm" id="prev" title="חזרה לשורה הקודמת"><svg class="icon"><use href="#i-back"/></svg>הקודמת</button>
+                  <button class="btn btn-ghost btn-sm" id="reread" title="להתחיל את השורה מחדש"><svg class="icon"><use href="#i-redo"/></svg>מחדש</button>
+                  <button class="btn btn-ghost btn-sm" id="skip" hidden><svg class="icon"><use href="#i-skip"/></svg>דילוג</button>
+                  <span class="shortcut" id="shortcut"></span>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <aside class="comments-pane" id="comments" hidden aria-label="מפרשים">
+            <div class="comments-head">
+              <h3 class="section-title">מפרשים</h3>
+              <span class="card-meta" id="comments-source"></span>
+            </div>
+            <div class="chips" id="comment-chips"></div>
+            <div class="comment-list" id="comment-list"></div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- חלונית הגדרות (כמו לוח השנה של אוצריא) -->
+  <div class="overlay-scrim" id="scrim"></div>
+  <aside class="overlay-panel" id="settings-panel" aria-label="הגדרות" aria-hidden="true">
+    <div class="panel-head">
+      <span>הגדרות</span>
+      <button class="topbar-btn" data-close title="סגירה" aria-label="סגירה"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="panel-body" id="settings-body">
+      <section class="settings-card">
+        <h3 class="settings-card-title">אופן הלימוד</h3>
+        <div class="settings-card-body">
+          <div class="settings-row settings-row-stack">
+            <div class="settings-row-text"><div class="settings-row-title">מה פותח את השורה הבאה</div></div>
+            <div class="segmented" data-key="mode" data-options="speak:הקראה,type:כתיבה,notes:הערות"></div>
+          </div>
+          <div class="settings-row toggle-row" data-show="mode!=notes">
+            <div class="settings-row-text">
+              <div class="settings-row-title">לדרוש הערה לפני המשך</div>
+              <div class="settings-row-subtitle">אחרי שהשורה נקראה או נכתבה, מוסיפים עליה משהו</div>
+            </div>
+            <button class="switch" data-key="requireNote" role="switch" aria-label="לדרוש הערה"></button>
+          </div>
+          <div class="settings-row" data-show="requireNote|mode=notes">
+            <div class="settings-row-text"><div class="settings-row-title">אורך הערה מינימלי</div><div class="settings-row-subtitle">במילים</div></div>
+            <input class="input input-num" type="number" min="1" max="60" data-key="minNoteWords" aria-label="אורך הערה מינימלי">
+          </div>
+          <div class="settings-row toggle-row" data-show="mode=type">
+            <div class="settings-row-text">
+              <div class="settings-row-title">כתיבה מהזיכרון</div>
+              <div class="settings-row-subtitle">השורה מוסתרת מרגע שמתחילים להקליד</div>
+            </div>
+            <button class="switch" data-key="hideWhileTyping" role="switch" aria-label="כתיבה מהזיכרון"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="settings-card">
+        <h3 class="settings-card-title">השורה</h3>
+        <div class="settings-card-body">
+          <div class="settings-row settings-row-stack">
+            <div class="settings-row-text"><div class="settings-row-title">גודל השורה</div></div>
+            <div class="segmented" data-key="unit" data-options="sentence:משפט,words:מספר מילים,section:קטע שלם"></div>
+          </div>
+          <div class="settings-row" data-show="unit=words">
+            <div class="settings-row-text"><div class="settings-row-title">מילים בשורה</div></div>
+            <input class="input input-num" type="number" min="4" max="40" data-key="unitSize" aria-label="מילים בשורה">
+          </div>
+          <div class="settings-row settings-row-stack" data-show="mode!=notes">
+            <div class="settings-row-text">
+              <div class="settings-row-title">כמה מהשורה צריך לומר או לכתוב: <b data-out="threshold"></b></div>
+              <div class="settings-row-subtitle">נמוך = סלחני יותר לטעויות זיהוי</div>
+            </div>
+            <input class="range" type="range" min="50" max="100" step="5" data-key="threshold" aria-label="סף">
+          </div>
+          <div class="settings-row toggle-row">
+            <div class="settings-row-text"><div class="settings-row-title">בלי טשטוש על מה שכבר נלמד</div><div class="settings-row-subtitle">השורות שלמעלה יוצגו חיוורות אבל קריאות</div></div>
+            <button class="switch" data-key="showRead" role="switch" aria-label="להציג שורות שנלמדו"></button>
+          </div>
+          <div class="settings-row toggle-row">
+            <div class="settings-row-text"><div class="settings-row-title">לאפשר דילוג על שורה</div></div>
+            <button class="switch" data-key="allowSkip" role="switch" aria-label="לאפשר דילוג"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="settings-card">
+        <h3 class="settings-card-title">מפרשים</h3>
+        <div class="settings-card-body">
+          <div class="settings-row settings-row-stack">
+            <div class="settings-row-text"><div class="settings-row-title">הצגה</div></div>
+            <div class="segmented" data-key="comments" data-options="always:בצד הדף,click:בלחיצה,off:בלי"></div>
+          </div>
+          <div class="settings-row settings-row-stack" data-show="comments!=off">
+            <div class="settings-row-text"><div class="settings-row-title">אילו מפרשים</div><div class="settings-row-subtitle">"כמו בספר" = המפרשים שפתוחים בחלונית הקריאה של אוצריא</div></div>
+            <div class="segmented" data-key="commentSource" data-options="reader:כמו בספר,all:כל המפרשים,chosen:שבחרתי"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="settings-card" data-show="mode=speak">
+        <h3 class="settings-card-title">מנוע הדיבור</h3>
+        <div class="settings-card-body">
+          <div class="settings-row toggle-row">
+            <div class="settings-row-text">
+              <div class="settings-row-title">ללמוד את ההגייה שלי</div>
+              <div class="settings-row-subtitle" id="learn-info">אות שנשמעת אצלך תמיד אחרת (למשל ת' כמו ס') תיחשב נכונה</div>
+            </div>
+            <button class="switch" data-key="learn" role="switch" aria-label="ללמוד את ההגייה"></button>
+          </div>
+          <div class="settings-row" data-show="learn">
+            <div class="settings-row-text"><div class="settings-row-subtitle" id="learn-pairs"></div></div>
+            <button class="btn btn-ghost btn-sm" id="learn-reset">איפוס</button>
+          </div>
+          <div class="settings-row toggle-row">
+            <div class="settings-row-text">
+              <div class="settings-row-title">לשמור הקלטות לשיפור המודל</div>
+              <div class="settings-row-subtitle" id="samples-info">שורה שנקראה נשמרת עם הטקסט שלה בתיקייה samples שליד המנוע, רק במחשב שלך</div>
+            </div>
+            <button class="switch" data-key="saveSamples" role="switch" aria-label="לשמור הקלטות"></button>
+          </div>
+          <div class="settings-row settings-row-stack">
+            <div class="settings-row-text"><div class="settings-row-title">כתובת המנוע</div></div>
+            <input class="input" type="text" dir="ltr" data-key="engineUrl" aria-label="כתובת המנוע">
+          </div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- חלונית ייצוא -->
+  <aside class="overlay-panel" id="export-panel" aria-label="ייצוא" aria-hidden="true">
+    <div class="panel-head">
+      <span>ייצוא הלימוד</span>
+      <button class="topbar-btn" data-close title="סגירה" aria-label="סגירה"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="panel-body">
+      <section class="settings-card">
+        <h3 class="settings-card-title">מבנה</h3>
+        <div class="settings-card-body">
+          <div class="settings-row settings-row-stack">
+            <div class="settings-row-text"><div class="settings-row-title">פריסה</div></div>
+            <div class="segmented" data-xkey="layout" data-options="flow:שורה והערה,table:טבלה,notes:רק הערות"></div>
+          </div>
+          <div class="settings-row toggle-row"><div class="settings-row-text"><div class="settings-row-title">דף שער</div></div><button class="switch" data-xkey="cover" role="switch" aria-label="דף שער"></button></div>
+          <div class="settings-row toggle-row"><div class="settings-row-text"><div class="settings-row-title">כותרת ומספרי עמודים</div></div><button class="switch" data-xkey="headerFooter" role="switch" aria-label="כותרת ומספרי עמודים"></button></div>
+          <div class="settings-row toggle-row"><div class="settings-row-text"><div class="settings-row-title">מספור השורות</div></div><button class="switch" data-xkey="numbering" role="switch" aria-label="מספור"></button></div>
+          <div class="settings-row toggle-row"><div class="settings-row-text"><div class="settings-row-title">המפרשים שנפתחו</div><div class="settings-row-subtitle">מה שפתחת בזמן הלימוד, מתחת לשורה</div></div><button class="switch" data-xkey="commentaries" role="switch" aria-label="מפרשים"></button></div>
+          <div class="settings-row toggle-row"><div class="settings-row-text"><div class="settings-row-title">סיכום הלימוד</div><div class="settings-row-subtitle">מספר שורות, הערות וזמן</div></div><button class="switch" data-xkey="summary" role="switch" aria-label="סיכום"></button></div>
+        </div>
+      </section>
+      <section class="settings-card">
+        <h3 class="settings-card-title">עיצוב</h3>
+        <div class="settings-card-body">
+          <div class="settings-row settings-row-stack">
+            <div class="settings-row-text"><div class="settings-row-title">ערכת צבע</div></div>
+            <div class="segmented" data-xkey="theme" data-options="classic:קלאסי,sepia:קלף,green:ירוק,mono:שחור"></div>
+          </div>
+          <div class="settings-row settings-row-stack">
+            <div class="settings-row-text"><div class="settings-row-title">גופן</div></div>
+            <div class="segmented" data-xkey="font" data-options="David:דוד,FrankRuehl:פרנק,Narkisim:נרקיסים,Arial:אריאל"></div>
+          </div>
+          <div class="settings-row settings-row-stack">
+            <div class="settings-row-text"><div class="settings-row-title">עיצוב ההערה</div></div>
+            <div class="segmented" data-xkey="noteStyle" data-options="box:מסגרת,quote:פס צד,italic:נטוי"></div>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-text"><div class="settings-row-title">גודל גופן</div><div class="settings-row-subtitle">בנקודות</div></div>
+            <input class="input input-num" type="number" min="9" max="20" data-xkey="size" aria-label="גודל גופן">
+          </div>
+          <div class="settings-row settings-row-stack">
+            <div class="settings-row-text"><div class="settings-row-title">דף ושוליים</div></div>
+            <div class="row">
+              <div class="segmented" data-xkey="page" data-options="a4:A4,a5:A5,letter:Letter"></div>
+              <div class="segmented" data-xkey="margins" data-options="narrow:צרים,normal:רגילים,wide:רחבים"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="panel-actions">
+        <button class="btn btn-primary" id="do-export-docx"><svg class="icon"><use href="#i-file"/></svg>שמירה כקובץ Word</button>
+        <button class="btn" id="do-export-pdf"><svg class="icon"><use href="#i-export"/></svg>PDF</button>
+      </div>
+      <p class="card-meta" id="export-note"></p>
+    </div>
+  </aside>
+
+  <!-- אודות, הורדות ופנייה -->
+  <aside class="overlay-panel" id="about-panel" aria-label="אודות ופנייה" aria-hidden="true">
+    <div class="panel-head">
+      <span>אודות ופנייה</span>
+      <button class="topbar-btn" data-close title="סגירה" aria-label="סגירה"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="panel-body">
+      <section class="settings-card about-hero">
+        <div class="about-name">חיים למוציאיהם</div>
+        <p class="card-meta">"כי חיים הם למוצאיהם" (משלי ד, כב) - "אל תקרי למוצאיהם אלא למוציאיהם בפה" (עירובין נד.)</p>
+        <p class="card-meta" id="about-version"></p>
+      </section>
+
+      <section class="settings-card">
+        <h3 class="settings-card-title">מנוע הדיבור</h3>
+        <div class="settings-card-body">
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-title">תוכנה קטנה לזיהוי דיבור במחשב, בלי אינטרנט</div>
+              <div class="settings-row-subtitle">נחוץ רק למצב הקראה. עולה לבד עם המחשב ונח כשלא לומדים.</div>
+            </div>
+          </div>
+          <div class="settings-row">
+            <button class="btn btn-primary btn-sm" id="about-download"><svg class="icon"><use href="#i-export"/></svg>הורדה</button>
+            <span class="card-meta" id="about-engine"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="settings-card">
+        <h3 class="settings-card-title">פנייה לפיתוח</h3>
+        <div class="settings-card-body">
+          <div class="settings-row settings-row-stack">
+            <div class="segmented" id="fb-type" data-options="idea:בקשת תוספת,change:שינוי,bug:דיווח תקלה"></div>
+            <textarea class="input" id="fb-text" rows="5" placeholder="מה הייתם רוצים שיהיה בתוסף, או מה לא עבד? כמה שיותר פרטים עוזרים."></textarea>
+            <input class="input" id="fb-contact" type="text" placeholder="איך לחזור אליכם? מייל או טלפון (לא חובה)" aria-label="פרטי קשר">
+            <div class="row">
+              <button class="btn btn-primary btn-sm" id="fb-send"><svg class="icon"><use href="#i-send"/></svg>שליחה</button>
+              <span class="card-meta" id="fb-status"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="settings-card offer">
+        <div class="offer-body">
+          <svg class="icon icon-lg"><use href="#i-phone"/></svg>
+          <div>
+            <div class="settings-row-title">צריכים תמלול של שיעורים או הקלטות?</div>
+            <p class="settings-row-subtitle">מאותו מפתח: תמלול מקצועי בעברית, גם בלי אינטרנט, במחיר מהנמוכים שיש.
+              לפרטים: <bdi class="phone">03-313-1795</bdi></p>
+          </div>
+        </div>
+      </section>
+
+      <p class="about-credit card-meta">פיתוח: שלום · זיהוי הדיבור: GigaAM-He (MIT) בכוונון otzaria-voice</p>
+    </div>
+  </aside>
+
+  <!-- תצוגת הדפסה ל-PDF -->
+  <div class="print-root" id="print-root" aria-hidden="true"></div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="js/theme.js"></script>
+  <script src="js/match.js"></script>
+  <script src="js/docx.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

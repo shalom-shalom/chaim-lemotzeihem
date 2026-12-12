@@ -1,0 +1,49 @@
+name: model-mirror
+# Mirrors the three MIT-licensed CTC model files from otzaria-voice voice-pack-v4
+# into this repository's own release, so the speech engine can download them from here.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/model-mirror.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download voice-pack-v4 and verify
+        run: |
+          set -euo pipefail
+          curl -fsSL -o pack.zip https://github.com/yakov100/otzaria-voice/releases/download/voice-pack-v4/otzaria-voice-he-v4.zip
+          echo "6ae8112931042ee86889336418a111de90f73e3d5bdac5ce361e24955358f048  pack.zip" | sha256sum -c -
+          unzip -o -q pack.zip 'ctc/*' LICENSES.txt
+          cat > expected.sha <<'SUMS'
+          4daa59e58c8a13fc6373ef2264c650d6aef246862a9eb4fd0c137ed7c1b14dba  ctc/model.int8.onnx
+          07acb4a43069bcaba4b49b317ccbbc9020d364401b6ff5021c78411dce15a380  ctc/vocab.json
+          d4071030565d7fa1507be011c0bbdc5ab51354cac78166480c78d63d7d53e7cd  ctc/preprocessor.json
+          SUMS
+          sed -i 's/^ *//' expected.sha
+          sha256sum -c expected.sha
+          {
+            echo "GigaAM-He CTC (int8 ONNX), as packaged in otzaria-voice voice-pack-v4."
+            echo "Mirrored unchanged for the speech engine of the Otzaria plugin 'Chaim Lemotzeihem'."
+            echo "Source: https://github.com/yakov100/otzaria-voice/releases/tag/voice-pack-v4"
+            echo
+            cat LICENSES.txt
+          } > MODEL-LICENSE.txt
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: model-gigaam-he-v4
+          name: "מודל זיהוי הדיבור: GigaAM-He (חבילה 4)"
+          body: "שלושת קבצי מודל הזיהוי שמנוע הדיבור של 'חיים למוציאיהם' מוריד. עותק ללא שינוי מחבילת הקול voice-pack-v4 של otzaria-voice, ברישיון MIT (ראו MODEL-LICENSE.txt)."
+          prerelease: true
+          files: |
+            ctc/model.int8.onnx
+            ctc/vocab.json
+            ctc/preprocessor.json
+            MODEL-LICENSE.txt
