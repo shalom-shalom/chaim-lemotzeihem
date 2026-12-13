@@ -25,7 +25,7 @@
     settingsVersion: 2,
   };
   const MODE_NAMES = { speak: 'הקראה', type: 'כתיבה', notes: 'הערות' };
-  const VERSION = '1.2.0';
+  const VERSION = '1.2.1';
 
   let settings = { ...DEFAULTS };
   let exportOpts = { ...window.FocusDocx.DEFAULT_OPTIONS };
@@ -124,6 +124,9 @@
   // כמה מופעים (לשוניות): כל מופע זוכר את הלימוד שלו דרך plugin.setRestoreState
   function rememberInstance(id) {
     try { Otzaria.call('plugin.setRestoreState', { state: id ? { id } : {} }); } catch (e) { /* מארח ישן */ }
+  }
+  function setTab(title) {
+    try { Otzaria.call('ui.setTabInfo', { title: title || null }); } catch (e) { /* מארח ישן */ }
   }
 
   function toast(text, ms) {
@@ -837,6 +840,7 @@
     $('btn-stop').hidden = false;
     $('btn-export').hidden = false;
     rememberInstance(session.id);
+    setTab(session.book.title);
     renderUnit();
     if (settings.mode === 'speak') {
       checkEngine().then((ok) => {
@@ -854,6 +858,7 @@
     $('btn-stop').hidden = true;
     $('subtitle').textContent = 'לימוד ממוקד, שורה אחרי שורה';
     rememberInstance(null);
+    setTab(null);
     updateListening();
     renderStart();
   }
