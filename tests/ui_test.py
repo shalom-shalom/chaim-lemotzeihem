@@ -228,6 +228,24 @@ def main():
             check('stat bar shows progress on the start screen', pg.is_visible('#stat-bar'))
             shot('6-start-archive', full_page=True)
 
+            # ---- לשוניות פנימיות
+            check('tab strip shows the open learning', pg.is_visible('#tabstrip') and pg.locator('#tabstrip .tab').count() == 1,
+                  str(pg.locator('#tabstrip .tab').count()))
+            pg.click('#start-current'); pg.wait_for_timeout(1200)
+            check('second learning opens as a new tab', pg.locator('#tabstrip .tab').count() == 2,
+                  str(pg.locator('#tabstrip .tab').count()))
+            pg.click('#tabstrip .tab >> nth=0 >> .tab-label'); pg.wait_for_timeout(1000)
+            check('switching tab loads a learning', pg.is_visible('#view-read'))
+            pg.click('#tabstrip .tab-add'); pg.wait_for_timeout(400)
+            check('the + tab shows the start screen', pg.is_visible('#view-start'))
+            before = pg.locator('#tabstrip .tab').count()
+            pg.click('#tabstrip .tab >> nth=0 >> .tab-close'); pg.wait_for_timeout(600)
+            check('closing a tab removes it', pg.locator('#tabstrip .tab').count() == before - 1,
+                  str(pg.locator('#tabstrip .tab').count()))
+            # back to a clean start screen for the rest of the flow
+            while pg.locator('#tabstrip .tab').count():
+                pg.click('#tabstrip .tab >> nth=0 >> .tab-close'); pg.wait_for_timeout(400)
+
             # ---- יציאה מהפוקוס סוגרת את המיקרופון, וחזרה פותחת
             pg.click('#start-current'); pg.wait_for_timeout(1500)
             listening = lambda: requests.get('http://127.0.0.1:36917/status').json()['listening']

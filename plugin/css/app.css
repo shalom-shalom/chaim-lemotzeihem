@@ -666,3 +666,74 @@ body.reading .page { display: none; }
 .learn-actions { display: flex; gap: var(--space-2xs); flex: 0 0 auto; }
 .learn-actions .topbar-btn { min-height: 34px; min-width: 34px; }
 .learnings-empty { color: var(--color-on-surface-variant); font-size: var(--text-body-sm); padding: var(--space-sm) 0; }
+
+/* ── סרגל לשוניות פנימי ─────────────────────────────── */
+.tabstrip {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2xs);
+  padding: var(--space-2xs) var(--space-sm) 0;
+  background: var(--surface-top-bar);
+  border-block-end: 1px solid var(--surface-region-border);
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: thin;
+}
+.tabstrip .tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  max-width: 15em;
+  padding-inline-start: var(--space-smd);
+  border: 1px solid var(--color-outline-variant);
+  border-block-end: none;
+  border-start-start-radius: var(--radius);
+  border-start-end-radius: var(--radius);
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface-variant);
+}
+.tabstrip .tab.active {
+  background: var(--surface-card);
+  color: var(--color-on-surface);
+  border-color: var(--surface-region-border);
+  box-shadow: inset 0 2px 0 var(--color-primary);
+}
+.tab-label {
+  border: none;
+  background: transparent;
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
+  color: inherit;
+  padding: var(--space-xs) 0;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 12em;
+}
+.tab-close {
+  display: grid;
+  place-items: center;
+  border: none;
+  background: transparent;
+  color: var(--color-on-surface-variant);
+  border-radius: var(--radius);
+  width: 24px;
+  height: 24px;
+  margin-inline-end: var(--space-2xs);
+  cursor: pointer;
+}
+.tab-close:hover { background: var(--state-hover); color: var(--color-on-surface); }
+.tab-close .icon { width: 1em; height: 1em; }
+.tab-add {
+  display: grid;
+  place-items: center;
+  border: none;
+  background: transparent;
+  color: var(--color-on-surface-variant);
+  border-radius: var(--radius);
+  min-width: var(--tap-target);
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.tab-add:hover, .tab-add.active { background: var(--state-hover); color: var(--color-primary); }

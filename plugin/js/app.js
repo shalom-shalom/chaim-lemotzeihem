@@ -25,7 +25,7 @@
     settingsVersion: 2,
   };
   const MODE_NAMES = { speak: 'הקראה', type: 'כתיבה', notes: 'הערות' };
-  const VERSION = '1.2.2';
+  const VERSION = '1.3.0';
 
   let settings = { ...DEFAULTS };
   let exportOpts = { ...window.FocusDocx.DEFAULT_OPTIONS };
@@ -121,9 +121,67 @@
     return count;
   }
 
-  // כמה מופעים (לשוניות): כל מופע זוכר את הלימוד שלו דרך plugin.setRestoreState
-  function rememberInstance(id) {
-    try { Otzaria.call('plugin.setRestoreState', { state: id ? { id } : {} }); } catch (e) { /* מארח ישן */ }
+  // ---- לשוניות פנימיות: כמה לימודים פתוחים בבת אחת, סרגל לשוניות בתוך התוסף עצמו ----
+  let openTabs = [];   // [{id,title}] הלימודים הפתוחים כעת כלשוניות
+  let activeId = null; // מזהה הלימוד הפעיל, או null = מסך הפתיחה (לשונית "חדש")
+
+  function renderTabs() {
+    const strip = $('tabstrip');
+    strip.hidden = openTabs.length === 0;
+    strip.textContent = '';
+    if (strip.hidden) return;
+    openTabs.forEach((t) => {
+      const el = document.createElement('div');
+      el.className = 'tab' + (t.id === activeId ? ' active' : '');
+      const lbl = document.createElement('button');
+      lbl.className = 'tab-label';
+      lbl.textContent = t.title;
+      lbl.title = t.title;
+      lbl.onclick = () => switchTab(t.id);
+      const x = document.createElement('button');
+      x.className = 'tab-close';
+      x.setAttribute('aria-label', 'סגירת הלשונית');
+      x.innerHTML = '<svg class="icon"><use href="#i-close"/></svg>';
+      x.onclick = (ev) => { ev.stopPropagation(); closeTab(t.id); };
+      el.append(lbl, x);
+      strip.appendChild(el);
+    });
+    const add = document.createElement('button');
+    add.className = 'tab-add' + (activeId === null ? ' active' : '');
+    add.title = 'לימוד חדש';
+    add.setAttribute('aria-label', 'לימוד חדש');
+    add.innerHTML = '<svg class="icon"><use href="#i-plus"/></svg>';
+    add.onclick = () => showStart();
+    strip.appendChild(add);
+  }
+  async function addTab(id, title) {
+    if (!openTabs.some((t) => t.id === id)) {
+      openTabs.push({ id, title });
+      await save('openTabs', openTabs);
+    }
+  }
+  async function openLearning(id) {
+    if (!openTabs.some((t) => t.id === id)) {
+      const e = (await loadIndex()).find((x) => x.id === id);
+      await addTab(id, e ? e.title : 'לימוד');
+    }
+    await switchTab(id, true);
+  }
+  async function switchTab(id, force) {
+    if (id === activeId && !force) return;
+    activeId = id;
+    await save('activeId', id);
+    await resumeLearning(id);
+  }
+  async function closeTab(id) {
+    const i = openTabs.findIndex((t) => t.id === id);
+    if (i < 0) return;
+    openTabs.splice(i, 1);
+    await save('openTabs', openTabs);
+    if (activeId === id) {
+      const nxt = openTabs[i] || openTabs[i - 1];
+      if (nxt) switchTab(nxt.id, true); else showStart();
+    } else renderTabs();
   }
 
   function toast(text, ms) {
@@ -627,7 +685,7 @@
         session.done = true;
         await saveLearning(session);
         toast('הגעתם לסוף הספר. כל הכבוד!', 6000);
-        endReading();
+        showStart();
         return;
       }
       session.unitIndex = 0;
@@ -811,6 +869,9 @@
       return;
     }
     await saveLearning(session);
+    await addTab(session.id, session.book.title);
+    activeId = session.id;
+    await save('activeId', session.id);
     enterReading();
   }
 
@@ -836,7 +897,8 @@
     pageKey = '';
     $('btn-stop').hidden = false;
     $('btn-export').hidden = false;
-    rememberInstance(session.id);
+    activeId = session.id;
+    renderTabs();
     renderUnit();
     if (settings.mode === 'speak') {
       checkEngine().then((ok) => {
@@ -846,15 +908,17 @@
     updateListening();
   }
 
-  function endReading() {
+  function showStart() {
     clearTimeout(autoTimer);
+    activeId = null;
+    save('activeId', null);
     $('view-read').hidden = true;
     $('view-start').hidden = false;
     document.body.classList.remove('reading');
     $('btn-stop').hidden = true;
     $('subtitle').textContent = 'לימוד ממוקד, שורה אחרי שורה';
-    rememberInstance(null);
     updateListening();
+    renderTabs();
     renderStart();
   }
 
@@ -906,7 +970,7 @@
     const when = new Date(e.updatedAt).toLocaleDateString('he-IL', { day: 'numeric', month: 'short' });
     m.textContent = [e.ref, e.lines ? `${e.lines} שורות` : 'עוד לא נלמדו שורות', e.done ? 'הושלם' : '', when].filter(Boolean).join(' · ');
     main.append(t, m);
-    main.onclick = () => resumeLearning(e.id);
+    main.onclick = () => openLearning(e.id);
     const actions = document.createElement('div');
     actions.className = 'learn-actions';
     if (e.lines) actions.appendChild(iconBtn('#i-export', 'ייצוא', () => exportLearning(e.id)));
@@ -956,7 +1020,11 @@
     }
     if (!ok) return;
     await deleteLearning(id);
+    openTabs = openTabs.filter((t) => t.id !== id);
+    await save('openTabs', openTabs);
     if (session && session.id === id) session = null;
+    if (activeId === id) { activeId = null; await save('activeId', null); }
+    renderTabs();
     renderStart();
   }
 
@@ -1396,7 +1464,7 @@
     $('do-export-pdf').onclick = exportPdf;
     $('scrim').onclick = closePanels;
     document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = closePanels; });
-    $('btn-stop').onclick = endReading;
+    $('btn-stop').onclick = showStart;
     let archTimer = null;
     $('arch-q').addEventListener('input', () => { clearTimeout(archTimer); archTimer = setTimeout(() => renderLearnings($('arch-q').value), 250); });
     $('next').onclick = () => { if (canContinue()) next(); };
@@ -1456,11 +1524,15 @@
       await save('session', null);
     }
     session = null;
+    openTabs = (await load('openTabs')) || [];
+    if (!Array.isArray(openTabs)) openTabs = [];
+    const liveIds = new Set((await loadIndex()).map((e) => e.id));
+    openTabs = openTabs.filter((t) => t && liveIds.has(t.id));
     highlightMode();
-    await renderStart();
-    // לשונית שנטענה מחדש / שוכפלה: ממשיכים את הלימוד שהיה פתוח בה
-    const restoreId = payload && payload.restore && payload.restore.state && payload.restore.state.id;
-    if (restoreId) resumeLearning(restoreId);
+    renderTabs();
+    const last = await load('activeId');
+    if (last && openTabs.some((t) => t.id === last)) await openLearning(last);
+    else await renderStart();
     if (settings.mode === 'speak') checkEngine().then(watchEngine);
     else setEngine('unknown');
   }
