@@ -23,7 +23,6 @@
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.3-4.3"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M16 5L7 12l9 7V5z"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
-    <symbol id="i-tab" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h7l2-2"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M20 4L3 11l7 2 2 7 8-16zM10 13l4-4"/></symbol>
@@ -43,7 +42,6 @@
           <span class="dot" id="engine-dot"></span><span id="engine-label">מנוע הדיבור</span>
         </button>
         <button class="topbar-btn" id="btn-export" title="ייצוא" aria-label="ייצוא" hidden><svg class="icon"><use href="#i-export"/></svg><span class="topbar-btn-label">ייצוא</span></button>
-        <button class="topbar-btn" id="btn-newtab" title="לשונית לימוד נוספת" aria-label="לשונית לימוד נוספת"><svg class="icon"><use href="#i-tab"/></svg></button>
         <button class="topbar-btn" id="btn-settings" title="הגדרות" aria-label="הגדרות"><svg class="icon"><use href="#i-gear"/></svg></button>
         <button class="topbar-btn" id="btn-about" title="אודות, הורדות ופנייה" aria-label="אודות, הורדות ופנייה"><svg class="icon"><use href="#i-info"/></svg></button>
         <button class="topbar-btn" id="btn-stop" title="סיום הלימוד" aria-label="סיום הלימוד" hidden><svg class="icon"><use href="#i-stop"/></svg><span class="topbar-btn-label">סיום</span></button>
@@ -67,10 +65,7 @@
           </div>
 
           <article class="card" id="learnings-card" hidden>
-            <div class="card-head">
-              <h2 class="card-title">הלימודים שלי</h2>
-              <button class="btn btn-ghost btn-sm" id="learn-newtab" title="פתיחת לשונית לימוד נוספת"><svg class="icon"><use href="#i-tab"/></svg>לשונית חדשה</button>
-            </div>
+            <h2 class="card-title">הלימודים שלי</h2>
             <label class="search" id="arch-search" hidden>
               <svg class="icon"><use href="#i-search"/></svg>
               <input type="search" class="search-input" id="arch-q" placeholder="חיפוש בהערות ובשמות הספרים" autocomplete="off" aria-label="חיפוש בלימודים">

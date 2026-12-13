@@ -228,10 +228,6 @@ def main():
             check('stat bar shows progress on the start screen', pg.is_visible('#stat-bar'))
             shot('6-start-archive', full_page=True)
 
-            # ---- new tab opens another instance
-            pg.click('#btn-newtab'); pg.wait_for_timeout(200)
-            check('new-tab button calls plugin.openSelf', pg.evaluate('() => window.__openself') == 1)
-
             # ---- יציאה מהפוקוס סוגרת את המיקרופון, וחזרה פותחת
             pg.click('#start-current'); pg.wait_for_timeout(1500)
             listening = lambda: requests.get('http://127.0.0.1:36917/status').json()['listening']

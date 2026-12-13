@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "id": "io.github.shalom-shalom.chaim-lemotzeihem",
   "name": "חיים למוציאיהם",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "לימוד ממוקד: הדף כמו בעיון, הכל מטושטש חוץ מהשורה, והבאה נפתחת כשמקריאים, מקלידים או כותבים הערה. מפרשים בצד, ייצוא ל-Word ול-PDF.",
   "author": "שלום",
   "homepage": "https://github.com/shalom-shalom/chaim-lemotzeihem",
   "stability": "beta",
   "entrypoint": "index.html",
   "icon": "icon/icon.png",
-  "minAppVersion": "0.9.99",
+  "minAppVersion": "0.9.98.1",
   "sdkVersion": "1.x",
   "permissions": [
     "library.books.read",
@@ -19,8 +19,7 @@
     "network.localhost",
     "fs.user_files.write",
     "feedback.send_email",
-    "app.open_url",
-    "navigation.write"
+    "app.open_url"
   ],
   "network": {
     "enabled": true,
@@ -33,8 +32,7 @@
       "title": "חיים למוציאיהם",
       "order": 300,
       "defaultPinned": true,
-      "iconName": "mic_24_regular",
-      "allowMultipleInstances": true
+      "iconName": "mic_24_regular"
     }
   }
 }
