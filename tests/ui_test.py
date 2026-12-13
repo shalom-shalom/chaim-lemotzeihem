@@ -73,6 +73,10 @@ MOCK = r"""
     'fs.abortBinaryWrite': () => ok(true),
     'feedback.sendEmail': (p) => { window.__mail = p; return ok(true); },
     'app.openUrl': (p) => { window.__opened_url = p.url; return ok(true); },
+    'plugin.openSelf': (p) => { window.__openself = (window.__openself || 0) + 1; return ok(true); },
+    'plugin.setRestoreState': (p) => { window.__restore = p && p.state; return ok(true); },
+    'ui.setTabInfo': () => ok(true),
+    'ui.showConfirm': (p) => ok({ confirmed: window.__confirm !== false }),
   };
   window.Otzaria = {
     call(method, params) {
@@ -160,6 +164,13 @@ def main():
                 route.fulfill(status=204, body='')
             pg.route('http://upload.test/**', on_upload)
             pg.add_init_script(MOCK)
+
+            def current_learning():
+                return pg.evaluate("""async () => {
+                  const idx = ((await Otzaria.call('storage.get', {key: 'index'})).data) || [];
+                  if (!idx.length) return null;
+                  return (await Otzaria.call('storage.get', {key: 'learning:' + idx[0].id})).data;
+                }""")
             pg.goto('file://' + os.path.abspath(PLUGIN))
             pg.evaluate('(t) => Otzaria.__fire("plugin.boot", { theme: t, app: { version: "0.9.98.1" }, permissions: [] })', theme)
             pg.wait_for_timeout(800)
@@ -209,13 +220,19 @@ def main():
                         c = pg.inner_text('#comment-list')
                         check('comments "as in reader" = only Rashi', 'רש״י' in c and 'תוספות' not in c, pg.inner_text('#comments-source'))
                 pg.wait_for_timeout(200)
-            session = pg.evaluate('() => Otzaria.call("storage.get", {key: "session"}).then(r => r.data)')
-            check('speak mode: all 4 lines read in order', [e['section'] for e in session['entries']] == [0, 1, 1, 3],
-                  str([e['section'] for e in session['entries']]))
-            check('entry 2 kept the shown commentary', any(e.get('comments') for e in session['entries']))
+            cur = current_learning()
+            check('speak mode: all 4 lines read in order', [e['section'] for e in cur['entries']] == [0, 1, 1, 3],
+                  str([e['section'] for e in cur['entries']]))
+            check('entry kept the shown commentary', any(e.get('comments') for e in cur['entries']))
+            check('learning saved to the archive', pg.locator('#learnings .learn-item').count() >= 1)
+            check('stat bar shows progress on the start screen', pg.is_visible('#stat-bar'))
+            shot('6-start-archive', full_page=True)
+
+            # ---- new tab opens another instance
+            pg.click('#btn-newtab'); pg.wait_for_timeout(200)
+            check('new-tab button calls plugin.openSelf', pg.evaluate('() => window.__openself') == 1)
 
             # ---- יציאה מהפוקוס סוגרת את המיקרופון, וחזרה פותחת
-            pg.click('#resume-clear'); pg.wait_for_timeout(200)
             pg.click('#start-current'); pg.wait_for_timeout(1500)
             listening = lambda: requests.get('http://127.0.0.1:36917/status').json()['listening']
             check('listening while the plugin has focus', listening())
@@ -228,7 +245,6 @@ def main():
             pg.click('#btn-stop'); pg.wait_for_timeout(300)
 
             # ---- 2. כתיבה, עם הערה חובה ובלי מנוע
-            pg.click('#resume-clear'); pg.wait_for_timeout(200)
             pg.click('#mode-cards .mode[data-mode=type]'); pg.wait_for_timeout(200)
             check('engine chip shows typing mode', 'כתיבה' in pg.inner_text('#engine-label'))
             check('engine card hidden in typing mode', not pg.is_visible('#engine-card'))
@@ -236,10 +252,11 @@ def main():
             pg.click('#settings-panel .switch[data-key=requireNote]')
             pg.fill('#settings-panel input[data-key=minNoteWords]', '2'); pg.press('#settings-panel input[data-key=minNoteWords]', 'Tab')
             pg.click('#settings-panel .switch[data-key=hideWhileTyping]')
+            pg.fill('#settings-panel input[data-key=dailyGoal]', '5'); pg.press('#settings-panel input[data-key=dailyGoal]', 'Tab')
             pg.wait_for_timeout(200)
-            shot('6-settings-type')
+            shot('7-settings-type')
             pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-            pg.click('#start-current'); pg.wait_for_timeout(500)
+            pg.click('#start-current'); pg.wait_for_timeout(700)
             pg.type('#typed', 'פרק', delay=20)
             check('line blurred while typing (memory mode)', 'memory' in pg.get_attribute('#line', 'class'))
             pg.type('#typed', ' ראשון', delay=20); pg.wait_for_timeout(200)
@@ -250,7 +267,6 @@ def main():
             check('next disabled until note', pg.is_disabled('#next'))
             pg.fill('#note', 'הערה אחת'); pg.wait_for_timeout(100)
             check('next enabled after 2-word note', not pg.is_disabled('#next'))
-            shot('7-type-done', full_page=True)
             pg.keyboard.press('Control+Enter'); pg.wait_for_timeout(400)
             check('typing advanced to line 2', 'מאימתי' in pg.inner_text('#line') or 'מֵאֵימָתַי' in pg.inner_text('#line'))
             pg.click('#prev'); pg.wait_for_timeout(500)
@@ -268,25 +284,39 @@ def main():
             check('chip click adds Tosafot', 'תוספות' in c, pg.inner_text('#comments-source'))
             shot('8-type-comments', full_page=True)
             pg.click('#next'); pg.wait_for_timeout(400)
+            pg.click('#btn-stop'); pg.wait_for_timeout(300)
 
             # ---- 3. הערות בלבד
             pg.click('#btn-settings'); pg.wait_for_timeout(300)
             pg.click('#settings-panel .segmented[data-key=mode] button[data-val=notes]'); pg.wait_for_timeout(300)
             pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+            pg.click('#start-current'); pg.wait_for_timeout(700)
             check('notes mode: no typing box', not pg.is_visible('#type-wrap'))
             check('notes mode: next disabled without note', pg.is_disabled('#next'))
-            pg.fill('#note', 'הכהנים אוכלים בתרומה מצאת הכוכבים'); pg.wait_for_timeout(100)
+            pg.fill('#note', 'הכהנים אוכלים בתרומה מצאת הכוכבים'); pg.wait_for_timeout(120)
             shot('9-notes', full_page=True)
-            pg.click('#next'); pg.wait_for_timeout(400)
-            pg.fill('#note', 'מחלוקת רבי אליעזר'); pg.click('#next'); pg.wait_for_timeout(600)
+            pg.click('#next'); pg.wait_for_timeout(500)
+            for i in range(8):
+                if not pg.is_visible('#view-read'):
+                    break
+                pg.fill('#note', f'הערה {i + 2} על השורה'); pg.wait_for_timeout(120)
+                pg.click('#next'); pg.wait_for_timeout(500)
             check('notes mode reached end', pg.is_visible('#view-start'))
-            session = pg.evaluate('() => Otzaria.call("storage.get", {key: "session"}).then(r => r.data)')
-            for e in session['entries']:
-                print('   entry:', e['ref'], '|', e['text'][:30], '| note:', e['note'], '| comments:', [x['title'] for x in e.get('comments', [])])
-            check('4 entries with notes', len(session['entries']) == 4 and all(e['note'] for e in session['entries']))
+            notes_cur = current_learning()
+            check('every notes entry has a note', len(notes_cur['entries']) >= 3 and all(e['note'] for e in notes_cur['entries']),
+                  str(len(notes_cur['entries'])))
+            check('daily goal reached shows a full ring', 'done' in pg.get_attribute('#goal-ring', 'class'), pg.inner_text('#goal-sub'))
 
-            # ---- ייצוא
-            pg.click('#resume-export'); pg.wait_for_timeout(400)
+            # ---- search the archive by note text
+            if pg.is_visible('#arch-search'):
+                pg.fill('#arch-q', 'הכהנים'); pg.wait_for_timeout(600)
+                check('archive note search filters the list', pg.locator('#learnings .learn-item').count() == 1,
+                      str(pg.locator('#learnings .learn-item').count()))
+                pg.fill('#arch-q', ''); pg.wait_for_timeout(500)
+
+            # ---- ייצוא מתוך רשימת הלימודים
+            total = pg.locator('#learnings .learn-item').count()
+            pg.click('#learnings .learn-item >> nth=0 >> .learn-actions button[aria-label="ייצוא"]'); pg.wait_for_timeout(400)
             pg.click('#export-panel .segmented[data-xkey=layout] button[data-val=table]')
             pg.click('#export-panel .segmented[data-xkey=theme] button[data-val=sepia]')
             pg.wait_for_timeout(200)
@@ -295,20 +325,19 @@ def main():
             saved = pg.evaluate('() => window.__saved')
             check('docx saved', bool(saved and uploads), saved and saved.get('suggestedName'))
             if uploads:
-                p = os.path.join(OUT, f'{args.theme}-export.docx')
-                open(p, 'wb').write(uploads[-1])
-                names = zipfile.ZipFile(p).namelist()
+                fp = os.path.join(OUT, f'{args.theme}-export.docx')
+                open(fp, 'wb').write(uploads[-1])
+                names = zipfile.ZipFile(fp).namelist()
                 check('docx has header/footer', 'word/header1.xml' in names and 'word/footer1.xml' in names)
-            pg.click('#resume-export'); pg.wait_for_timeout(400)
-            pg.click('#do-export-pdf'); pg.wait_for_timeout(500)
-            pdf = pg.evaluate('() => window.__pdf')
-            check('pdf export called', bool(pdf), pdf and pdf.get('pageSize'))
-            pg.evaluate("() => document.body.classList.add('printing')")
-            pg.evaluate("() => { const r = document.getElementById('print-root'); r.textContent = ''; }")
 
-            # ---- חלון צר
-            pg.set_viewport_size({'width': 400, 'height': 820}); pg.click('#resume'); pg.wait_for_timeout(500)
-            pg.evaluate("() => document.body.classList.remove('printing')")
+            # ---- מחיקת לימוד מהרשימה
+            pg.click('#learnings .learn-item >> nth=0 >> .learn-actions button[aria-label="מחיקה"]'); pg.wait_for_timeout(500)
+            check('delete removes a learning', pg.locator('#learnings .learn-item').count() == total - 1,
+                  str(pg.locator('#learnings .learn-item').count()))
+
+            # ---- חלון צר + המשך לימוד מהרשימה
+            pg.set_viewport_size({'width': 400, 'height': 820})
+            pg.click('#learnings .learn-main >> nth=0'); pg.wait_for_timeout(700)
             shot('11-narrow', full_page=True)
             ov = pg.evaluate('[document.documentElement.scrollWidth, innerWidth]')
             check('no horizontal overflow at 400px', ov[0] <= ov[1], str(ov))

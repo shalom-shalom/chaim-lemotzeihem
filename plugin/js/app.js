@@ -21,10 +21,11 @@
     learn: true,
     saveSamples: false,
     engineUrl: 'http://127.0.0.1:36917',
+    dailyGoal: 18,
     settingsVersion: 2,
   };
   const MODE_NAMES = { speak: 'הקראה', type: 'כתיבה', notes: 'הערות' };
-  const VERSION = '1.1.0';
+  const VERSION = '1.2.0';
 
   let settings = { ...DEFAULTS };
   let exportOpts = { ...window.FocusDocx.DEFAULT_OPTIONS };
@@ -70,6 +71,59 @@
       if (value == null) await call('storage.remove', { key });
       else await call('storage.set', { key, value });
     } catch (e) { /* לא קריטי */ }
+  }
+
+  // ---------------------------------------------------------------- ארכיון הלימודים
+  // כל לימוד נשמר במפתח נפרד (learning:<id>), ואינדקס קל (index) לרשימה במסך הפתיחה.
+  // כך כמה לשוניות יכולות לעבוד על לימודים שונים בלי לדרוס זו את זו.
+  const genId = () => 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  async function loadIndex() {
+    const idx = await load('index');
+    return Array.isArray(idx) ? idx : [];
+  }
+  function indexEntry(sx) {
+    const k = sx.entries.length;
+    return { id: sx.id, title: sx.book.title, ref: k ? sx.entries[k - 1].ref : (sx.id === (session && session.id) ? sectionRef : ''),
+      lines: k, notes: sx.entries.filter((e) => e.note).length, updatedAt: Date.now(), done: !!sx.done };
+  }
+  async function saveLearning(sx) {
+    sx.updatedAt = Date.now();
+    await save('learning:' + sx.id, sx);
+    const idx = (await loadIndex()).filter((e) => e.id !== sx.id);
+    idx.unshift(indexEntry(sx));
+    await save('index', idx.slice(0, 100));
+  }
+  async function deleteLearning(id) {
+    await save('learning:' + id, null);
+    await save('index', (await loadIndex()).filter((e) => e.id !== id));
+  }
+
+  // ---------------------------------------------------------------- יעד יומי ורצף
+  let daily = { days: {} };
+  const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  async function recordDaily(hasNote, ms) {
+    const k = dayKey(new Date());
+    const d = daily.days[k] || { lines: 0, notes: 0, ms: 0 };
+    d.lines++;
+    if (hasNote) d.notes++;
+    d.ms += ms || 0;
+    daily.days[k] = d;
+    const keys = Object.keys(daily.days).sort();
+    if (keys.length > 160) keys.slice(0, keys.length - 160).forEach((x) => delete daily.days[x]);
+    await save('daily', daily);
+  }
+  function streakDays() {
+    const d = new Date();
+    if (!daily.days[dayKey(d)]) d.setDate(d.getDate() - 1); // עוד לא למדו היום: הרצף נספר עד אתמול
+    let count = 0;
+    while ((daily.days[dayKey(d)] || {}).lines > 0) { count++; d.setDate(d.getDate() - 1); }
+    return count;
+  }
+
+  // כמה מופעים (לשוניות): כל מופע זוכר את הלימוד שלו דרך plugin.setRestoreState
+  function rememberInstance(id) {
+    try { Otzaria.call('plugin.setRestoreState', { state: id ? { id } : {} }); } catch (e) { /* מארח ישן */ }
   }
 
   function toast(text, ms) {
@@ -552,28 +606,33 @@
     if (settings.mode === 'speak' && settings.saveSamples && !skipped) {
       try { await local('/sample', { method: 'POST', body: { text: units[session.unitIndex] || '' } }); } catch (e) { /* */ }
     }
-    session.activeMs = (session.activeMs || 0) + Math.min(10 * 60000, Date.now() - unitStarted);
+    const ms = Math.min(10 * 60000, Date.now() - unitStarted);
+    session.activeMs = (session.activeMs || 0) + ms;
+    const note = $('note').value.trim();
     session.entries.push({
       section: session.section,
       unit: session.unitIndex,
       ref: sectionRef,
       text: M.stripTags(units[session.unitIndex] || '').replace(/\s+/g, ' ').trim(),
-      note: $('note').value.trim(),
+      note,
+      at: Date.now(),
       ...(shownComments.length ? { comments: shownComments } : {}),
       ...(skipped ? { skipped: true } : {}),
     });
+    if (!skipped) await recordDaily(!!note, ms);   // שורה שנלמדה נספרת ליעד היומי
     session.unitIndex++;
     if (session.unitIndex >= units.length) {
       const ok = await loadSection(session.section + 1);
       if (!ok) {
-        await save('session', session);
+        session.done = true;
+        await saveLearning(session);
         toast('הגעתם לסוף הספר. כל הכבוד!', 6000);
         endReading();
         return;
       }
       session.unitIndex = 0;
     }
-    await save('session', session);
+    await saveLearning(session);
     renderUnit();
   }
 
@@ -587,7 +646,7 @@
       return toast('לא הצלחתי לחזור לשורה הקודמת');
     }
     session.unitIndex = Math.min(last.unit || 0, units.length - 1);
-    await save('session', session);
+    await saveLearning(session);
     await renderUnit();
     if (last.note) {
       $('note').value = last.note;
@@ -741,7 +800,7 @@
 
   // ---------------------------------------------------------------- התחלה וסיום
   async function startSession(book, sectionIndex) {
-    session = { book, section: sectionIndex, unitIndex: 0, entries: [], startedAt: new Date().toISOString(), activeMs: 0 };
+    session = { id: genId(), book, section: sectionIndex, unitIndex: 0, entries: [], startedAt: Date.now(), activeMs: 0, done: false };
     sectionRef = '';
     try {
       const ok = await loadSection(sectionIndex);
@@ -751,19 +810,23 @@
       session = null;
       return;
     }
-    await save('session', session);
+    await saveLearning(session);
     enterReading();
   }
 
-  async function resumeSession() {
+  async function resumeLearning(id) {
+    const sx = await load('learning:' + id);
+    if (!sx || !sx.book || !Array.isArray(sx.entries)) return toast('הלימוד לא נמצא');
+    session = sx;
+    session.done = false;
+    sectionRef = '';
     try {
-      const idx = session.unitIndex;
       if (!(await loadSection(session.section))) throw new Error('המקום לא נמצא');
-      session.unitIndex = Math.min(idx, units.length - 1);
-      enterReading();
+      session.unitIndex = Math.min(session.unitIndex || 0, units.length - 1);
     } catch (e) {
-      toast('לא הצלחתי לחזור למקום: ' + e.message, 6000);
+      return toast('לא הצלחתי לחזור למקום: ' + e.message, 6000);
     }
+    enterReading();
   }
 
   function enterReading() {
@@ -773,6 +836,7 @@
     pageKey = '';
     $('btn-stop').hidden = false;
     $('btn-export').hidden = false;
+    rememberInstance(session.id);
     renderUnit();
     if (settings.mode === 'speak') {
       checkEngine().then((ok) => {
@@ -789,20 +853,111 @@
     document.body.classList.remove('reading');
     $('btn-stop').hidden = true;
     $('subtitle').textContent = 'לימוד ממוקד, שורה אחרי שורה';
+    rememberInstance(null);
     updateListening();
-    showResume();
+    renderStart();
   }
 
-  function showResume() {
-    const card = $('resume-card');
-    if (!session) { card.hidden = true; $('btn-export').hidden = true; return; }
-    card.hidden = false;
-    const n = session.entries.length;
-    $('btn-export').hidden = !n;
-    $('resume-export').hidden = !n;
-    $('resume-title').textContent = session.book.title;
-    const last = n ? session.entries[n - 1].ref : '';
-    $('resume-text').textContent = [last, n ? `נלמדו ${n} שורות` : 'עוד לא נלמדו שורות'].filter(Boolean).join(' · ');
+  async function renderStart() {
+    $('btn-export').hidden = true;
+    // סרגל התקדמות
+    const today = daily.days[dayKey(new Date())] || { lines: 0 };
+    const goal = settings.dailyGoal || 0;
+    $('stat-bar').hidden = false;
+    const pct = goal ? Math.min(100, Math.round((today.lines / goal) * 100)) : 0;
+    const ring = $('goal-ring');
+    ring.style.setProperty('--pct', pct + '%');
+    ring.classList.toggle('done', !!goal && today.lines >= goal);
+    $('goal-num').textContent = today.lines;
+    $('goal-title').textContent = goal ? 'יעד יומי' : 'היום';
+    $('goal-sub').textContent = goal ? `${today.lines} מתוך ${goal} שורות היום` : `${today.lines} שורות נלמדו היום`;
+    const st = streakDays();
+    $('streak-num').textContent = st;
+    $('streak-num').classList.toggle('hot', st >= 3);
+    $('streak-sub').textContent = st === 1 ? 'יום לימוד' : 'ימי לימוד ברצף';
+    // רשימת הלימודים
+    const idx = await loadIndex();
+    $('learnings-card').hidden = idx.length === 0;
+    $('arch-search').hidden = idx.length <= 4;
+    if (!$('arch-search').hidden) $('arch-q').value = '';
+    await renderLearnings('');
+  }
+
+  function iconBtn(href, label, onclick) {
+    const b = document.createElement('button');
+    b.className = 'topbar-btn';
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    b.innerHTML = `<svg class="icon"><use href="${href}"/></svg>`;
+    b.onclick = onclick;
+    return b;
+  }
+  function learnRow(e) {
+    const li = document.createElement('li');
+    li.className = 'learn-item' + (e.done ? '' : ' in-progress');
+    const main = document.createElement('button');
+    main.className = 'learn-main';
+    main.title = e.done ? 'פתיחה והמשך' : 'המשך לימוד';
+    const t = document.createElement('div');
+    t.className = 'learn-title';
+    t.textContent = e.title;
+    const m = document.createElement('div');
+    m.className = 'learn-meta';
+    const when = new Date(e.updatedAt).toLocaleDateString('he-IL', { day: 'numeric', month: 'short' });
+    m.textContent = [e.ref, e.lines ? `${e.lines} שורות` : 'עוד לא נלמדו שורות', e.done ? 'הושלם' : '', when].filter(Boolean).join(' · ');
+    main.append(t, m);
+    main.onclick = () => resumeLearning(e.id);
+    const actions = document.createElement('div');
+    actions.className = 'learn-actions';
+    if (e.lines) actions.appendChild(iconBtn('#i-export', 'ייצוא', () => exportLearning(e.id)));
+    actions.appendChild(iconBtn('#i-trash', 'מחיקה', () => removeLearning(e.id, e.title)));
+    li.append(main, actions);
+    return li;
+  }
+  async function renderLearnings(q) {
+    const ul = $('learnings');
+    const idx = await loadIndex();
+    let items = idx.slice();
+    const ql = (q || '').trim();
+    if (ql) {
+      const keep = new Set();
+      for (const e of idx) {
+        if ((e.title || '').includes(ql) || (e.ref || '').includes(ql)) { keep.add(e.id); continue; }
+        const sx = await load('learning:' + e.id);   // חיפוש בהערות: טוען כל לימוד רק בחיפוש מפורש
+        if (sx && (sx.entries || []).some((x) => (x.note || '').includes(ql))) keep.add(e.id);
+      }
+      items = idx.filter((e) => keep.has(e.id));
+    }
+    items.sort((a, b) => (a.done - b.done) || (b.updatedAt - a.updatedAt));
+    ul.textContent = '';
+    if (!items.length) {
+      const li = document.createElement('li');
+      li.className = 'learnings-empty';
+      li.textContent = ql ? 'לא נמצאו לימודים' : 'עדיין אין לימודים שמורים';
+      ul.appendChild(li);
+      return;
+    }
+    items.forEach((e) => ul.appendChild(learnRow(e)));
+  }
+  async function exportLearning(id) {
+    const sx = await load('learning:' + id);
+    if (!sx || !(sx.entries || []).length) return toast('אין מה לייצא');
+    session = sx;
+    sectionRef = sx.entries[sx.entries.length - 1].ref || '';
+    openPanel('export-panel');
+  }
+  async function removeLearning(id, title) {
+    let ok = false;
+    try {
+      const r = await call('ui.showConfirm', { title: 'מחיקת לימוד', content: `למחוק את הלימוד "${title}"? לא ניתן לשחזר.` });
+      ok = !!(r && r.confirmed);
+    } catch (e) {
+      ok = window.confirm(`למחוק את הלימוד "${title}"?`);
+    }
+    if (!ok) return;
+    await deleteLearning(id);
+    if (session && session.id === id) session = null;
+    renderStart();
   }
 
   async function startFromReader() {
@@ -1158,6 +1313,7 @@
     s.minNoteWords = n(s.minNoteWords, 1, 60, 3);
     s.unitSize = n(s.unitSize, 4, 40, 12);
     s.threshold = n(s.threshold, 50, 100, 70);
+    s.dailyGoal = n(s.dailyGoal, 0, 500, 18);
     if (!/^http:\/\/(127\.0\.0\.\d{1,3}|localhost)(:\d+)?$/.test(s.engineUrl || '')) s.engineUrl = DEFAULTS.engineUrl;
     if (!MODE_NAMES[s.mode]) s.mode = 'speak';
     if (!Array.isArray(s.chosenCommentators)) s.chosenCommentators = [];
@@ -1198,6 +1354,8 @@
         || prev.allowSkip !== settings.allowSkip || prev.showRead !== settings.showRead || prev.comments !== settings.comments) {
         renderUnit();
       } else if (prev.commentSource !== settings.commentSource && !$('comments').hidden) loadComments();
+    } else if (prev.dailyGoal !== settings.dailyGoal) {
+      renderStart();
     }
     updateListening();
   }
@@ -1234,14 +1392,15 @@
     $('fb-send').onclick = sendFeedback;
     $('prev').onclick = goPrevious;
     $('btn-export').onclick = () => openPanel('export-panel');
-    $('resume-export').onclick = () => openPanel('export-panel');
     $('do-export-docx').onclick = exportDocx;
     $('do-export-pdf').onclick = exportPdf;
     $('scrim').onclick = closePanels;
     document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = closePanels; });
     $('btn-stop').onclick = endReading;
-    $('resume').onclick = resumeSession;
-    $('resume-clear').onclick = async () => { session = null; await save('session', null); showResume(); };
+    $('btn-newtab').onclick = openNewTab;
+    $('learn-newtab').onclick = openNewTab;
+    let archTimer = null;
+    $('arch-q').addEventListener('input', () => { clearTimeout(archTimer); archTimer = setTimeout(() => renderLearnings($('arch-q').value), 250); });
     $('next').onclick = () => { if (canContinue()) next(); };
     $('skip').onclick = () => next(true);
     $('reread').onclick = () => renderUnit();
@@ -1276,7 +1435,15 @@
     });
   }
 
-  async function init() {
+  async function openNewTab() {
+    try {
+      await call('plugin.openSelf', { newTab: true });
+    } catch (e) {
+      toast(e.code === 'error.permission_denied' ? 'צריך לאשר לתוסף "ניווט" כדי לפתוח לשונית נוספת.' : 'לא הצלחתי לפתוח לשונית נוספת');
+    }
+  }
+
+  async function init(payload) {
     wire();
     const stored = (await load('settings')) || {};
     settings = clampSettings({ ...DEFAULTS, ...stored });
@@ -1287,10 +1454,23 @@
     exportOpts = { ...window.FocusDocx.DEFAULT_OPTIONS, ...((await load('exportOpts')) || {}) };
     learnStats = (await load('learn')) || { pairs: {}, lines: 0 };
     equiv = M.equivFrom(learnStats.pairs);
-    session = await load('session');
-    if (session && (!session.book || !Array.isArray(session.entries))) session = null;
+    daily = (await load('daily')) || { days: {} };
+    if (!daily.days) daily = { days: {} };
+    // מעבר מגרסה ישנה: לימוד יחיד שנשמר במפתח session הופך ללימוד בארכיון
+    const old = await load('session');
+    if (old && old.book && Array.isArray(old.entries) && !(await loadIndex()).length) {
+      old.id = genId();
+      old.done = false;
+      if (typeof old.startedAt === 'string') old.startedAt = Date.parse(old.startedAt) || Date.now();
+      await saveLearning(old);
+      await save('session', null);
+    }
+    session = null;
     highlightMode();
-    showResume();
+    await renderStart();
+    // לשונית שנטענה מחדש / שוכפלה: ממשיכים את הלימוד שהיה פתוח בה
+    const restoreId = payload && payload.restore && payload.restore.state && payload.restore.state.id;
+    if (restoreId) resumeLearning(restoreId);
     if (settings.mode === 'speak') checkEngine().then(watchEngine);
     else setEngine('unknown');
   }
@@ -1302,7 +1482,7 @@
   }
   Otzaria.on('plugin.boot', (p) => {
     if (window.applyTheme) window.applyTheme(p.theme);
-    init();
+    init(p);
   });
   Otzaria.on('theme.changed', (t) => window.applyTheme && window.applyTheme(t));
   Otzaria.on('plugin.suspended', () => {
